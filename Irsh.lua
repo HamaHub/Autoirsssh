@@ -1,28 +1,36 @@
--- REBRANDED TO HAMAHUB | TOGGLE BUTTON NEXT TO AUTO STEAL LABEL
+-- REBRANDED TO M7 HUB | ALL BLACK + WHITE TEXT, WIDER FRAME, BIGGER PROGRESS
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Stats = game:GetService("Stats")
 local lp = Players.LocalPlayer
 
 local STEAL_RADIUS = 60
-local STEAL_DURATION = 1.4
+local STEAL_DURATION = 1.3
 local isStealing = false
-local autoStealEnabled = true -- Default state is ON
+local autoStealEnabled = true
 local StealData = {}
+
+-- UI Elements
+local mainFrame = nil
+local stealLabel = nil
+local percentLabel = nil
+local fpsLabel = nil
+local pingLabel = nil
 local progressBarBg = nil
 local progressFill = nil
-local percentLabel = nil
-local bannerFrame = nil
-local infoLabel = nil
 local toggleButton = nil
-local titleLabel = nil
 
+local WHITE = Color3.fromRGB(255, 255, 255)
+local DARK_GRAY = Color3.fromRGB(40, 40, 40)
+local BLACK = Color3.fromRGB(0, 0, 0)
+
+-- Update FPS & Ping
 local function updateTopBar()
-    if not infoLabel then return end
     local fps = 60
     local ping = 0
     local framesCount = 0
     local last = tick()
+    
     RunService.RenderStepped:Connect(function()
         framesCount = framesCount + 1
         if tick() - last >= 1 then
@@ -35,7 +43,8 @@ local function updateTopBar()
             local dataPing = network.ServerStatsItem:FindFirstChild("Data Ping")
             if dataPing then ping = math.floor(dataPing:GetValue()) end
         end
-        infoLabel.Text = "HamaHub | Ping: " .. ping .. "ms | FPS: " .. fps
+        if fpsLabel then fpsLabel.Text = "FPS: " .. fps end
+        if pingLabel then pingLabel.Text = ping .. "ms" end
     end)
 end
 
@@ -49,124 +58,138 @@ local function updateProgressBar(p)
 end
 
 local function setupUI()
-    local sg = lp.PlayerGui:FindFirstChild("HamaHubGui")
+    local sg = lp.PlayerGui:FindFirstChild("M7HubGui")
     if not sg then
         sg = Instance.new("ScreenGui")
-        sg.Name = "HamaHubGui"
+        sg.Name = "M7HubGui"
         sg.ResetOnSpawn = false
         sg.Parent = lp.PlayerGui
+        sg.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
     end
 
-    if not progressBarBg then
-        local container = Instance.new("Frame")
-        container.Size = UDim2.new(0, 300, 0, 70) -- Slightly widened to perfectly fit the side-by-side layout
-        container.Position = UDim2.new(0.5, -150, 0, 35)
-        container.BackgroundTransparency = 1
-        container.Parent = sg
-
-        bannerFrame = Instance.new("Frame")
-        bannerFrame.Size = UDim2.new(1, 0, 0, 30)
-        bannerFrame.Position = UDim2.new(0, 0, 0, 0)
-        bannerFrame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-        bannerFrame.BackgroundTransparency = 0.2
-        bannerFrame.BorderSizePixel = 0
-        bannerFrame.Parent = container
-        Instance.new("UICorner", bannerFrame).CornerRadius = UDim.new(0, 8)
-
-        local bannerStroke = Instance.new("UIStroke", bannerFrame)
-        bannerStroke.Color = Color3.fromRGB(255, 255, 255)
-        bannerStroke.Thickness = 1.5
-
-        -- "Auto Steal" Text Label
-        titleLabel = Instance.new("TextLabel")
-        titleLabel.Size = UDim2.new(0, 70, 1, 0)
-        titleLabel.Position = UDim2.new(0, 8, 0, 0)
-        titleLabel.BackgroundTransparency = 1
-        titleLabel.Font = Enum.Font.GothamBold
-        titleLabel.TextSize = 12
-        titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-        titleLabel.Text = "Auto Steal"
-        titleLabel.TextXAlignment = Enum.TextXAlignment.Left
-        titleLabel.Parent = bannerFrame
-
-        -- Interactive Toggle Button placed right next to "Auto Steal"
+    if not mainFrame then
+        -- Main container – wider (big left/right), shorter height, pure black, radius 63
+        mainFrame = Instance.new("Frame")
+        mainFrame.Size = UDim2.new(0, 260, 0, 65)   -- wider, small height
+        mainFrame.Position = UDim2.new(0.5, -130, 1, -75)  -- bottom center
+        mainFrame.BackgroundColor3 = BLACK
+        mainFrame.BackgroundTransparency = 0
+        mainFrame.BorderSizePixel = 0
+        mainFrame.Parent = sg
+        
+        -- Corner radius = 63 (very rounded)
+        local corner = Instance.new("UICorner", mainFrame)
+        corner.CornerRadius = UDim.new(0, 63)
+        
+        -- "STEAL" text (white)
+        stealLabel = Instance.new("TextLabel")
+        stealLabel.Size = UDim2.new(0, 50, 0, 20)
+        stealLabel.Position = UDim2.new(0, 8, 0, 5)
+        stealLabel.BackgroundTransparency = 1
+        stealLabel.Font = Enum.Font.SourceSansBold
+        stealLabel.TextSize = 15
+        stealLabel.TextColor3 = WHITE
+        stealLabel.Text = "STEAL"
+        stealLabel.TextXAlignment = Enum.TextXAlignment.Left
+        stealLabel.Parent = mainFrame
+        
+        -- Percent label (white)
+        percentLabel = Instance.new("TextLabel")
+        percentLabel.Size = UDim2.new(0, 40, 0, 20)
+        percentLabel.Position = UDim2.new(0, 58, 0, 5)
+        percentLabel.BackgroundTransparency = 1
+        percentLabel.Font = Enum.Font.SourceSansBold
+        percentLabel.TextSize = 15
+        percentLabel.TextColor3 = WHITE
+        percentLabel.Text = "0%"
+        percentLabel.TextXAlignment = Enum.TextXAlignment.Left
+        percentLabel.Parent = mainFrame
+        
+        -- Toggle button (ON/OFF) – white background, black text
         toggleButton = Instance.new("TextButton")
-        toggleButton.Size = UDim2.new(0, 40, 0, 18)
-        toggleButton.Position = UDim2.new(0, 78, 0, 6)
+        toggleButton.Size = UDim2.new(0, 42, 0, 20)
+        toggleButton.Position = UDim2.new(1, -50, 0, 5)
+        toggleButton.BackgroundColor3 = WHITE
+        toggleButton.BackgroundTransparency = 0
         toggleButton.BorderSizePixel = 0
-        toggleButton.Font = Enum.Font.GothamBold
-        toggleButton.TextSize = 10
-        toggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
-        toggleButton.ZIndex = 3
-        toggleButton.Parent = bannerFrame
-        Instance.new("UICorner", toggleButton).CornerRadius = UDim.new(0, 4)
-
+        toggleButton.Font = Enum.Font.SourceSansBold
+        toggleButton.TextSize = 12
+        toggleButton.TextColor3 = BLACK
+        toggleButton.Text = "ON"
+        toggleButton.Parent = mainFrame
+        local btnCorner = Instance.new("UICorner", toggleButton)
+        btnCorner.CornerRadius = UDim.new(0, 8)
+        
+        -- FPS label (white)
+        fpsLabel = Instance.new("TextLabel")
+        fpsLabel.Size = UDim2.new(0, 55, 0, 18)
+        fpsLabel.Position = UDim2.new(0, 8, 0, 28)
+        fpsLabel.BackgroundTransparency = 1
+        fpsLabel.Font = Enum.Font.SourceSansBold
+        fpsLabel.TextSize = 12
+        fpsLabel.TextColor3 = WHITE
+        fpsLabel.Text = "FPS: 60"
+        fpsLabel.TextXAlignment = Enum.TextXAlignment.Left
+        fpsLabel.Parent = mainFrame
+        
+        -- Ping label (white)
+        pingLabel = Instance.new("TextLabel")
+        pingLabel.Size = UDim2.new(0, 45, 0, 18)
+        pingLabel.Position = UDim2.new(0, 65, 0, 28)
+        pingLabel.BackgroundTransparency = 1
+        pingLabel.Font = Enum.Font.SourceSansBold
+        pingLabel.TextSize = 12
+        pingLabel.TextColor3 = WHITE
+        pingLabel.Text = "0ms"
+        pingLabel.TextXAlignment = Enum.TextXAlignment.Left
+        pingLabel.Parent = mainFrame
+        
+        -- Progress bar background (slightly bigger height)
+        progressBarBg = Instance.new("Frame")
+        progressBarBg.Size = UDim2.new(1, -16, 0, 6)   -- 6px tall (bigger than before)
+        progressBarBg.Position = UDim2.new(0, 8, 0, 52)
+        progressBarBg.BackgroundColor3 = DARK_GRAY
+        progressBarBg.BackgroundTransparency = 0
+        progressBarBg.BorderSizePixel = 0
+        progressBarBg.Parent = mainFrame
+        local bgCorner = Instance.new("UICorner", progressBarBg)
+        bgCorner.CornerRadius = UDim.new(0, 3)
+        
+        -- Progress fill (white)
+        progressFill = Instance.new("Frame")
+        progressFill.Size = UDim2.new(0, 0, 1, 0)
+        progressFill.BackgroundColor3 = WHITE
+        progressFill.BorderSizePixel = 0
+        progressFill.Parent = progressBarBg
+        local fillCorner = Instance.new("UICorner", progressFill)
+        fillCorner.CornerRadius = UDim.new(0, 3)
+        
+        -- Toggle logic
         local function updateToggleVisuals()
             if autoStealEnabled then
                 toggleButton.Text = "ON"
-                toggleButton.BackgroundColor3 = Color3.fromRGB(0, 170, 0) -- Green color when ON
+                toggleButton.BackgroundColor3 = WHITE
+                toggleButton.TextColor3 = BLACK
             else
                 toggleButton.Text = "OFF"
-                toggleButton.BackgroundColor3 = Color3.fromRGB(170, 0, 0) -- Red color when OFF
+                toggleButton.BackgroundColor3 = DARK_GRAY
+                toggleButton.TextColor3 = WHITE
                 updateProgressBar(0)
             end
         end
-
+        
         updateToggleVisuals()
-
+        
         toggleButton.MouseButton1Click:Connect(function()
             autoStealEnabled = not autoStealEnabled
             updateToggleVisuals()
         end)
-
-        -- Info Label shifted to the right side of the banner frame
-        infoLabel = Instance.new("TextLabel")
-        infoLabel.Size = UDim2.new(1, -130, 1, 0)
-        infoLabel.Position = UDim2.new(0, 125, 0, 0)
-        infoLabel.BackgroundTransparency = 1
-        infoLabel.Font = Enum.Font.GothamBold
-        infoLabel.TextSize = 11
-        infoLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-        infoLabel.Text = "HamaHub | Ping: 0ms | FPS: 0"
-        infoLabel.TextXAlignment = Enum.TextXAlignment.Right
-        infoLabel.Parent = bannerFrame
         
-        -- Padding alignment for the info stats text
-        local uiPadding = Instance.new("UIPadding", infoLabel)
-        uiPadding.PaddingRight = UDim.new(0, 10)
-
-        progressBarBg = Instance.new("Frame")
-        progressBarBg.Size = UDim2.new(1, 0, 0, 14)
-        progressBarBg.Position = UDim2.new(0, 0, 0, 34)
-        progressBarBg.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-        progressBarBg.BackgroundTransparency = 0.25
-        progressBarBg.Visible = true
-        progressBarBg.Parent = container
-        Instance.new("UICorner", progressBarBg).CornerRadius = UDim.new(0, 10)
-
-        local progressStroke = Instance.new("UIStroke", progressBarBg)
-        progressStroke.Color = Color3.fromRGB(255, 255, 255)
-        progressStroke.Thickness = 1
-
-        progressFill = Instance.new("Frame")
-        progressFill.Size = UDim2.new(0, 0, 1, 0)
-        progressFill.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-        progressFill.Parent = progressBarBg
-        Instance.new("UICorner", progressFill).CornerRadius = UDim.new(0, 10)
-
-        percentLabel = Instance.new("TextLabel")
-        percentLabel.Size = UDim2.new(1, 0, 1, 0)
-        percentLabel.BackgroundTransparency = 1
-        percentLabel.Font = Enum.Font.GothamBold
-        percentLabel.TextSize = 11
-        percentLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-        percentLabel.Text = "0%"
-        percentLabel.Parent = progressBarBg
-
         updateTopBar()
     end
 end
 
+-- ========== STEALING LOGIC (unchanged, duration 1.3) ==========
 local function getHRP()
     local c = lp.Character
     if c then return c:FindFirstChild("HumanoidRootPart") or c:FindFirstChild("Torso") or c:FindFirstChild("UpperTorso") end
@@ -188,7 +211,6 @@ end
 
 local function findNearestPrompt()
     if not autoStealEnabled then return nil end
-    
     local hrp = getHRP()
     if not hrp then return nil end
     local plots = workspace:FindFirstChild("Plots")
